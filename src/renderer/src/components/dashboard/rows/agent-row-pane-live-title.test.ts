@@ -22,3 +22,11 @@ it('reads a title row name from its own sparse runtime slot, unnormalized', () =
   expect(resolveAgentRowPaneLiveTitle(SPLIT, paneTitles, RIGHT, 3)).toBe('Cursor Agent')
   expect(resolveAgentRowPaneLiveTitle(SPLIT, paneTitles, LEFT, 1)).toBeNull()
 })
+
+it('prefers the custom pane title over the runtime title, per pane', () => {
+  const named: TerminalLayoutSnapshot = { ...SPLIT, titlesByLeafId: { [LEFT]: 'Deploy and monitor' } }
+  const paneTitles = { 2: 'π - fix the build', 3: 'Cursor Agent' }
+
+  expect(resolveAgentRowPaneLiveTitle(named, paneTitles, LEFT, 2)).toBe('Deploy and monitor')
+  expect(resolveAgentRowPaneLiveTitle(named, paneTitles, RIGHT, 3)).toBe('Cursor Agent')
+})

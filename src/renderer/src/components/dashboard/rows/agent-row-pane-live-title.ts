@@ -11,6 +11,11 @@ export function resolveAgentRowPaneLiveTitle(
   if (layout?.root?.type !== 'split') {
     return undefined
   }
+  // A pane the user (or `orca terminal set-pane-title`) named keeps that name, as its pane header shows it.
+  const custom = leafId ? layout.titlesByLeafId?.[leafId]?.trim() : undefined
+  if (custom) {
+    return custom
+  }
   // Sparse slots defeat replay-order lookup; a title row already knows its own slot.
   if (runtimePaneId !== undefined) {
     return paneTitles?.[runtimePaneId] ?? null
