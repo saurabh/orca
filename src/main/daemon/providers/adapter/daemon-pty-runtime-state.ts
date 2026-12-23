@@ -31,7 +31,8 @@ import { removeDaemonListener } from '../../observability/daemon-listener-regist
 import type { ParsedDaemonPid } from '../../endpoint/identity/daemon-pid-file-parse'
 
 import { ColdRestorePayloadCache } from '../../history/restoration/cold-restore-payload-cache'
-import { HistoryManager } from '../../history/storage/history-manager'
+import type { HistoryManager } from '../../history/storage/history-manager'
+import { PrivateAwareHistoryManager } from '../../history/storage/private-aware-history-manager'
 import { HistoryReader } from '../../history/restoration/history-reader'
 import type {
   PtyBackgroundStreamEvent,
@@ -77,7 +78,7 @@ export abstract class DaemonPtyRuntimeState {
   protected readonly trackAuditEligibility = createDaemonAuditEligibilityTracker()
   protected auditObservationListeners: ((observation: DaemonAuditObservation) => void)[] = []
   protected identityChangeListeners: ((event: DaemonIdentityChangeEvent) => void)[] = []
-  protected historyManager: HistoryManager | null
+  protected historyManager: PrivateAwareHistoryManager | null
   protected historyReader: HistoryReader | null
   protected respawnFn: DaemonPtyAdapterOptions['respawn'] | null
   protected onAuthenticatedIdentity: DaemonPtyAdapterOptions['onAuthenticatedIdentity'] | null
@@ -229,7 +230,9 @@ export abstract class DaemonPtyRuntimeState {
     })
     const client = this.client
     this.historyManager = opts.historyPath
-      ? new HistoryManager(opts.historyPath, { resizeModel: () => client.getDaemonResizeModel() })
+      ? new PrivateAwareHistoryManager(opts.historyPath, {
+          resizeModel: () => client.getDaemonResizeModel()
+        })
       : null
     this.historyReader = opts.historyPath ? new HistoryReader(opts.historyPath) : null
     this.respawnFn = opts.respawn ?? null

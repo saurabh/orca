@@ -30,6 +30,7 @@ import {
   logHistoryInjection
 } from '../../../pty/history/terminal-history'
 import { addWslEnvKeys } from '../../../../shared/shell/wsl/wsl-env'
+import { isPrivatePaneEnv } from '../../../../shared/terminal/private-pane'
 import { holdPassiveRestoreOfStoppedWslDistro } from '../wsl/daemon-wsl-passive-restore-hold'
 import { loadHeadlessEmulator } from '../../emulation/headless-emulator-loader'
 
@@ -96,6 +97,8 @@ export abstract class DaemonPtySessionSpawn extends DaemonPtySpawnResult {
       (opts.sessionId !== undefined && opts.isNewSession !== true) ||
       !opts.worktreeId ||
       opts.historyIsolationEnabled !== true ||
+      // A private pane's env already points every shell history at /dev/null.
+      isPrivatePaneEnv(opts.env) ||
       (process.platform === 'win32' && !wslContext)
     ) {
       return opts

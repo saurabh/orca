@@ -27994,6 +27994,10 @@
       "title": "Task complete in {{worktree}}",
       "body": "A coding agent finished working."
     },
+    "privatePane": {
+      "title": "Orca",
+      "body": "Private pane finished"
+    },
     "permissionProbe": {
       "body": "Orca will alert you when agents finish or terminals need attention."
     },

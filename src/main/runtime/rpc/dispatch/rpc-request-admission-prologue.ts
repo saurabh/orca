@@ -41,6 +41,8 @@ import {
 } from '../../../bots/team-share/teammate-call-admission'
 import { rpcCallContext } from '../rpc-call-context'
 import { teammateHomeFirst } from '../../../bots/team-share/teammate-home-first'
+import { resolveRpcCallerIdentity } from '../callers/rpc-caller-identity'
+import { privatePaneRefusal } from './private-pane-admission'
 
 const HOST_WINDOW_REFUSAL =
   "A teammate's pages and navigation stay on their own computer, never on the host's window."
@@ -113,6 +115,15 @@ export function admitRpcRequest<M extends RpcMethod | RpcStreamingMethod>(
           `Method ${request.method} requires a streaming transport`
         )
       )
+    }
+    const privateRefusal = privatePaneRefusal(
+      runtime,
+      method.name,
+      parsedParams.value,
+      resolveRpcCallerIdentity(options)
+    )
+    if (privateRefusal) {
+      return reject(errorResponse(request.id, meta, 'forbidden', privateRefusal))
     }
     const admitted = { method, request, caller, params: parsedParams.value }
     if (callerScope.kind !== 'bot-share') {

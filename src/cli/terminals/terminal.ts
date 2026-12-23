@@ -1,3 +1,4 @@
+import { applyPrivatePaneEnv } from '../../shared/terminal/private-pane'
 import type { RuntimeTerminalCreate } from '../../shared/terminal/runtime/runtime-terminal-create-contract'
 import { readReachableCliStatus } from '../runtime/status/reachable-cli-status'
 import { readCallerPaneKey } from '../../shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
@@ -220,6 +221,9 @@ export const TERMINAL_HANDLERS: Record<string, CommandHandler> = {
         ...(focus ? { presentation: 'focused' } : {}),
         ...(callerPaneKey ? { callerPaneKey } : {}),
         ...(flags.has('keep-open') ? { keepOpen: true } : {}),
+        ...(flags.has('private') || flags.has('no-session')
+          ? { env: applyPrivatePaneEnv({}) }
+          : {}),
         // Compat: hosts before v1.4.211 (#22384) need renderer startup replies; remove once unsupported.
         ...(useRendererBackedInteractiveTerminal ? { rendererBacked: true, activate: focus } : {})
       },

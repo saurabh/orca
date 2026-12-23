@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { OrchestrationMailboxDeliveryTarget } from './mailbox-delivery-target'
+import { markPrivatePty } from '../../../../pty/private-panes'
 
 function target(readShell: () => Promise<boolean>) {
   return new OrchestrationMailboxDeliveryTarget({
@@ -139,5 +140,37 @@ describe('deferForTerminalProbe', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('resolveTerminal for a private pane', () => {
+  const terminalOf = (ptyId: string) => ({
+    ptyId,
+    handle: 'term_a',
+    paneKeys: [],
+    lastAgentStatus: null,
+    lastAgentStatusObservedLive: false
+  })
+  const delivery = (ptyId: string) =>
+    new OrchestrationMailboxDeliveryTarget({
+      getDb: () => null,
+      getMailboxTerminalForPaneKey: () => null,
+      getTerminalForHandle: () => terminalOf(ptyId),
+      hasTerminalHandle: () => true,
+      isStructuredSessionOwner: () => false,
+      canProbePtyLiveness: () => true,
+      controllerKnowsPtyIsLive: () => true,
+      isLeafPtyProvenAbsent: async () => false,
+      foregroundShellProbe: () => null
+    })
+
+  // Mail is typed into the pane, so it must never find a private one to type into.
+  it('never resolves a private pane as a mail target', () => {
+    markPrivatePty('pty-private-mail')
+    expect(delivery('pty-private-mail').resolveTerminal('term_a')).toBeNull()
+  })
+
+  it('still resolves a non-private pane', () => {
+    expect(delivery('pty-plain-mail').resolveTerminal('term_a')?.ptyId).toBe('pty-plain-mail')
   })
 })

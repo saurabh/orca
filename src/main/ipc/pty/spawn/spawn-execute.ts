@@ -1,3 +1,4 @@
+import { markPrivatePtyIfRequested } from '../../../pty/private-panes'
 import type { PtySpawnResult } from '../../../providers/pty/spawn-result'
 import { noteTerminalRuntimeReleaseUser } from '../../../node-runtime/managed-runtime-release-users'
 import { ptyIncarnationById } from '../provider/ownership-state'
@@ -230,6 +231,8 @@ export async function executePtySpawn(
       )
     }
     ctx.rejectedRegistrationCandidate ??= ctx.result
+    // Every provider: the RPC gate, mirror and notifications key on the runtime's PTY id.
+    markPrivatePtyIfRequested(ctx.result.id, ctx.spawnOptions.env)
     if (ctx.pendingRegistrationPtyId !== ctx.result.id) {
       if (ctx.pendingRegistrationPtyId) {
         ctx.deps.runtime?.cancelPendingPtyRegistration?.(

@@ -16,6 +16,8 @@ import {
 import { SessionNotFoundError } from '../../protocol/daemon-errors'
 import type { DaemonCreateOrAttachResult as CreateOrAttachResult } from '../../protocol/daemon-create-or-attach-result'
 import type { PtySpawnResult } from '../../../providers/pty/spawn-result'
+import { isPrivatePaneEnv } from '../../../../shared/terminal/private-pane'
+import { markPrivatePty } from '../../../pty/private-panes'
 
 export abstract class DaemonPtySpawnResult extends DaemonPtySpawnRequest {
   protected async finishSpawn(
@@ -84,6 +86,11 @@ export abstract class DaemonPtySpawnResult extends DaemonPtySpawnRequest {
       throw new SessionNotFoundError(requestedSessionId)
     }
     await adoptSpawnResultSession(result)
+    // Before any history writer opens: a private pane's marker also covers a reattach after restart.
+    if (isPrivatePaneEnv(opts.env) || this.historyManager?.isPrivate(sessionId)) {
+      this.historyManager?.markPrivate(sessionId)
+      markPrivatePty(sessionId)
+    }
     // Both ids: adoptSpawnResultSession may have rewritten sessionId to the claim owner.
     this.clearSessionAwaitingDaemonRecovery(requestedSessionId)
     this.clearSessionAwaitingDaemonRecovery(sessionId)

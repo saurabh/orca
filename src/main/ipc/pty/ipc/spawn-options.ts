@@ -3,6 +3,7 @@ import { beginPtySpawnForWorktree } from '../host-env/fresh-spawn-routing'
 import { makePaneSpawnReservationKey } from '../pane/spawn-reservation'
 import { assemblePtySpawnLaunchOptions } from '../spawn/spawn-options-assembly'
 import { seedPtySpawnSize } from '../spawn/spawn-size-seed'
+import { stripPrivatePaneHookEnv } from '../../../pty/private-panes'
 import { assemblePtySpawnEnvDeletions } from '../spawn/spawn-env-deletions'
 import { prepareAntigravityAccountForSpawnOptions } from '../../../antigravity/native-account-launch'
 import type { PtyIpcSpawnState } from './spawn-state'
@@ -52,6 +53,7 @@ export async function buildPtyIpcSpawnOptions(
     store: ctx.deps.store,
     claudeAuth: ctx.claudeAuth
   })
+  stripPrivatePaneHookEnv(launch)
   ctx.spawnOptions = launch.spawnOptions
   ctx.applyTeamRules = launch.applyTeamRules
   if (args.wslPassiveRestore === true) {

@@ -1,3 +1,5 @@
+import { isPrivatePty } from '../../../../pty/private-panes'
+import { PRIVATE_PANE_REFUSAL } from '../../../../../shared/terminal/private-pane'
 import { TerminalStreamOpcode } from '../../../../../shared/terminal/stream/terminal-stream-protocol'
 import {
   TERMINAL_MULTIPLEX_MAX_ACTIVE_STREAMS_PER_CONNECTION,
@@ -19,6 +21,12 @@ function finalizeResolvedMultiplexPty(
     return null
   }
   if (state.closed) {
+    return null
+  }
+  // Every multiplex viewer is a remote one (phone, web, paired desktop); a private pane stays off it.
+  if (isPrivatePty(leaf.ptyId)) {
+    state.sendStreamError(request.streamId, PRIVATE_PANE_REFUSAL)
+    state.emit({ type: 'end', streamId: request.streamId })
     return null
   }
   // If another subscribe replaced this slot during await, detach the orphan or it silences the model responder (terminal-query-authority.md).
