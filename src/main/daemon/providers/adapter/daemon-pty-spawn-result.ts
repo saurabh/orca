@@ -23,15 +23,17 @@ import {
   isMemoryHistorySeeded,
   markMemorySeededForCheckpoint
 } from '../../history/seed-transfer/terminal-history-seed-segments'
-import type { HistoryManager } from '../../history/storage/history-manager'
+import type { PrivateAwareHistoryManager } from '../../history/storage/private-aware-history-manager'
 import { SessionNotFoundError } from '../../protocol/daemon-errors'
 import type { DaemonCreateOrAttachResult as CreateOrAttachResult } from '../../protocol/daemon-create-or-attach-result'
 import type { DaemonClient } from '../../transport/client/daemon-client'
 import type { PtySpawnResult } from '../../../providers/pty/spawn-result'
+import { isPrivatePaneEnv } from '../../../../shared/terminal/private-pane'
+import { markPrivatePty } from '../../../pty/private-panes'
 
 type SpawnResultParts = {
   client: Pick<DaemonClient, 'request'>
-  historyManager: HistoryManager | null
+  historyManager: PrivateAwareHistoryManager | null
   sessions: DaemonPtySessions
   needs: CheckpointNeeds
   focusTracker: Pick<DaemonPtyFocusTracker, 'forget'>
@@ -115,6 +117,11 @@ export class DaemonPtySpawnResult {
       throw new SessionNotFoundError(requestedSessionId)
     }
     await adoptSpawnResultSession(result)
+    // Before any history writer opens: a private pane's marker also covers a reattach after restart.
+    if (isPrivatePaneEnv(opts.env) || historyManager?.isPrivate(sessionId)) {
+      historyManager?.markPrivate(sessionId)
+      markPrivatePty(sessionId)
+    }
     // Both ids: adoptSpawnResultSession may have rewritten sessionId to the claim owner.
     recovery.clearSessionAwaitingRecovery(requestedSessionId)
     recovery.clearSessionAwaitingRecovery(sessionId)

@@ -1,3 +1,4 @@
+import { isPrivatePty } from '../../../pty/private-panes'
 import { physicalWorkspaceOf } from '../../../../shared/workspace/identity/person-workspace-key'
 import { windowOwns } from '../../session-tabs/person/person-workspace-target'
 import type { RuntimeMobileSessionTabsSnapshot } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
@@ -184,12 +185,17 @@ export class RuntimeTerminalList {
       : terminals
     // Grid reads cost per pane, so only the returned rows of a preview-wanting list pay them.
     const returned = matching.slice(0, limit)
-    const listed = opts.alternateScreenGridPreviews
-      ? returned.map((terminal) => ({
-          ...terminal,
-          preview: this.deps.alternateScreenGridPreview(terminal.ptyId, terminal.preview)
-        }))
-      : returned
+    const listed = returned.map((terminal) =>
+      // A private pane's text never leaves it, so a list shows no preview of it.
+      isPrivatePty(terminal.ptyId)
+        ? { ...terminal, preview: '' }
+        : opts.alternateScreenGridPreviews
+          ? {
+              ...terminal,
+              preview: this.deps.alternateScreenGridPreview(terminal.ptyId, terminal.preview)
+            }
+          : terminal
+    )
     const snapshots = this.deps.getSnapshots()
     const visualLayouts =
       opts.includeVisualLayouts === false

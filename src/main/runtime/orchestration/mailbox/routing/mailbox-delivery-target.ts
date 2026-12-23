@@ -1,3 +1,4 @@
+import { isPrivatePty } from '../../../../pty/private-panes'
 import {
   mergeDeferredReservedTypes,
   type DeferredReservedTypesByMailbox
@@ -47,7 +48,13 @@ export class OrchestrationMailboxDeliveryTarget {
 
   constructor(private readonly deps: OrchestrationMailboxDeliveryTargetDependencies) {}
 
+  // Mail is typed into the pane, so a private pane never resolves as a delivery target.
   resolveTerminal(handle: string): OrchestrationMailboxTerminal | null {
+    const terminal = this.resolveAnyTerminal(handle)
+    return terminal && isPrivatePty(terminal.ptyId) ? null : terminal
+  }
+
+  private resolveAnyTerminal(handle: string): OrchestrationMailboxTerminal | null {
     if (this.deps.hasTerminalHandle(handle)) {
       return this.deps.getTerminalForHandle(handle)
     }

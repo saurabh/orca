@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest'
+import { markPrivatePty } from '../../../pty/private-panes'
+import { PRIVATE_PANE_REFUSAL } from '../../../../shared/terminal/private-pane'
+import { privatePaneRefusal } from './private-pane-admission'
+
+markPrivatePty('pty-private-admission')
+const ptyOfHandle: Record<string, string> = {
+  term_private: 'pty-private-admission',
+  term_plain: 'pty-plain-admission'
+}
+const runtime = { getTerminalPtyIdForHandle: (handle: string) => ptyOfHandle[handle] ?? null }
+const cli = { kind: 'local-cli' } as const
+const phone = { kind: 'paired-device', deviceId: 'phone-1' } as const
+
+describe('privatePaneRefusal', () => {
+  it('refuses an agent reading a private pane', () => {
+    expect(privatePaneRefusal(runtime, 'terminal.read', { terminal: 'term_private' }, cli)).toBe(
+      PRIVATE_PANE_REFUSAL
+    )
+  })
+
+  it('refuses sends and waits from the CLI and from a paired device', () => {
+    for (const method of ['terminal.send', 'terminal.wait', 'terminal.subscribe']) {
+      expect(privatePaneRefusal(runtime, method, { terminal: 'term_private' }, cli)).toBe(
+        PRIVATE_PANE_REFUSAL
+      )
+      expect(privatePaneRefusal(runtime, method, { terminal: 'term_private' }, phone)).toBe(
+        PRIVATE_PANE_REFUSAL
+      )
+    }
+  })
+
+  it('refuses orchestration mail addressed to a private pane', () => {
+    expect(privatePaneRefusal(runtime, 'orchestration.send', { to: 'term_private' }, cli)).toBe(
+      PRIVATE_PANE_REFUSAL
+    )
+  })
+
+  it('refuses a caller whose identity is unknown', () => {
+    expect(
+      privatePaneRefusal(runtime, 'terminal.read', { terminal: 'term_private' }, undefined)
+    ).toBe(PRIVATE_PANE_REFUSAL)
+  })
+
+  it("admits the pane's own desktop window", () => {
+    expect(
+      privatePaneRefusal(
+        runtime,
+        'terminal.send',
+        { terminal: 'term_private' },
+        { kind: 'desktop' }
+      )
+    ).toBeNull()
+  })
+
+  it('admits frame-only calls such as close and rename', () => {
+    expect(
+      privatePaneRefusal(runtime, 'terminal.close', { terminal: 'term_private' }, cli)
+    ).toBeNull()
+    expect(
+      privatePaneRefusal(runtime, 'terminal.rename', { terminal: 'term_private' }, cli)
+    ).toBeNull()
+  })
+
+  it('leaves non-private panes and non-handle addresses unchanged', () => {
+    expect(privatePaneRefusal(runtime, 'terminal.read', { terminal: 'term_plain' }, cli)).toBeNull()
+    expect(
+      privatePaneRefusal(runtime, 'terminal.send', { terminal: 'term_plain' }, phone)
+    ).toBeNull()
+    expect(privatePaneRefusal(runtime, 'orchestration.send', { to: 'coordinator' }, cli)).toBeNull()
+    expect(privatePaneRefusal(runtime, 'terminal.list', {}, cli)).toBeNull()
+  })
+
+  it('admits when the runtime cannot resolve the handle, so the handler answers its own error', () => {
+    const unavailable = {
+      getTerminalPtyIdForHandle: (): string | null => {
+        throw new Error('runtime_unavailable')
+      }
+    }
+    expect(
+      privatePaneRefusal(unavailable, 'terminal.read', { terminal: 'term_private' }, cli)
+    ).toBeNull()
+  })
+})

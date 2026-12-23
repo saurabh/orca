@@ -140,6 +140,8 @@ export type NotificationDispatchRequest = {
   mobileDeliveredByHost?: boolean
   /** A prompt the user has on screen: with suppressWhenFocused off it still alerts until answered. */
   viewedPrompt?: true
+  /** From a private pane: its text was dropped and the body is the generic private-pane line. */
+  privatePane?: true
 }
 
 export type NotificationDispatchResult = {

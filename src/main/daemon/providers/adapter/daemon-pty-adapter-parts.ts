@@ -6,7 +6,7 @@ import { DaemonPtyCheckpointPersistence } from '../checkpointing/daemon-pty-chec
 import { DaemonPtyCheckpointScheduler } from '../checkpointing/daemon-pty-checkpoint-scheduler'
 import type { ParsedDaemonPid } from '../../endpoint/identity/daemon-pid-file-parse'
 import { HistoryReader } from '../../history/restoration/history-reader'
-import { HistoryManager } from '../../history/storage/history-manager'
+import { PrivateAwareHistoryManager } from '../../history/storage/private-aware-history-manager'
 import { readSystemdStopping } from '../../process-scopes/systemd-stopping-state'
 import { DaemonClient } from '../../transport/client/daemon-client'
 import { WslPaneBootIdentity } from '../wsl/daemon-wsl-pane-boot-identity'
@@ -54,7 +54,9 @@ export function createDaemonPtyAdapterParts(
     protocolVersion: opts.protocolVersion
   })
   const historyManager = opts.historyPath
-    ? new HistoryManager(opts.historyPath, { resizeModel: () => client.getDaemonResizeModel() })
+    ? new PrivateAwareHistoryManager(opts.historyPath, {
+        resizeModel: () => client.getDaemonResizeModel()
+      })
     : null
   const historyReader = opts.historyPath ? new HistoryReader(opts.historyPath) : null
 

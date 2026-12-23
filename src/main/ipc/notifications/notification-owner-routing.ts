@@ -11,12 +11,15 @@ import {
 } from '../../window/app-window-registry'
 import { ownerOfTab } from '../../window/app-window-routing'
 import { parsePaneKey } from '../../../shared/workspace-layout/stable-pane-id'
+import { withoutPrivatePaneText, type PrivatePaneLookupRuntime } from './private-pane-notification'
 import {
   scopeSharedFolderWorkspaceKey,
   shareIdOfSharedHostId
 } from '../../../shared/workspace/identity/shared-folder-workspace-id'
 
 export type NotificationWorkspaceRuntime = Pick<OrcaRuntimeService, 'resolveWorkspaceIdentity'>
+
+type NotificationDispatchRuntime = NotificationWorkspaceRuntime & PrivatePaneLookupRuntime
 
 export function resolveNotificationWorkspace(
   request: NotificationDispatchRequest | undefined,
@@ -64,8 +67,10 @@ export function findNotificationTargetWindow(
 export function scopeNotificationRequestToOwner(
   sender: Pick<WebContents, 'id' | 'isDestroyed'>,
   request: NotificationDispatchRequest,
-  runtime?: NotificationWorkspaceRuntime
+  runtime?: NotificationDispatchRuntime
 ): NotificationDispatchRequest {
+  // Every desktop and phone notification passes here first.
+  request = withoutPrivatePaneText(request, runtime)
   if (!request.isActiveWorktree) {
     return request
   }

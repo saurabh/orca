@@ -24,6 +24,12 @@ export function buildNotificationOptions(
   args: NotificationDispatchRequest,
   translate: NotificationTranslator = englishNotificationCopy
 ): { title: string; body: string; silent?: boolean } {
+  if (args.privatePane) {
+    return {
+      title: translate('notifications.privatePane.title', 'Orca'),
+      body: translate('notifications.privatePane.body', 'Private pane finished')
+    }
+  }
   if (args.source === 'terminal-bell') {
     const attention = translate('notifications.bell.attentionRequested', 'Attention requested')
     const worktreeLabel = normalizeNotificationText(
