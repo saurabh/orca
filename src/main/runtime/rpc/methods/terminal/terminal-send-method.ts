@@ -1,3 +1,4 @@
+import { assertRpcCallerMayUsePty } from '../../../../pty/private-panes'
 import {
   isTerminalInputPaused,
   TerminalInputPausedError
@@ -102,6 +103,7 @@ export const TERMINAL_SEND_METHODS = [
         }
         // Reject stale handles before evaluating driver/lock state on the wrong PTY (#7718).
         const leaf = runtime.resolveLiveLeafForHandle(params.terminal)
+        assertRpcCallerMayUsePty(leaf?.ptyId)
         const driver = leaf?.ptyId ? runtime.getDriver(leaf.ptyId) : null
         if (
           queryReplyClientId &&

@@ -71,14 +71,21 @@ describe('privatePaneRefusal', () => {
     expect(privatePaneRefusal(runtime, 'terminal.list', {}, cli)).toBeNull()
   })
 
-  it('admits when the runtime cannot resolve the handle, so the handler answers its own error', () => {
+  it('fails closed when the runtime cannot place the handle while a private pane exists', () => {
     const unavailable = {
       getTerminalPtyIdForHandle: (): string | null => {
         throw new Error('runtime_unavailable')
       }
     }
-    expect(
-      privatePaneRefusal(unavailable, 'terminal.read', { terminal: 'term_private' }, cli)
-    ).toBeNull()
+    expect(privatePaneRefusal(unavailable, 'terminal.read', { terminal: 'term_x' }, cli)).toBe(
+      PRIVATE_PANE_REFUSAL
+    )
+  })
+
+  it('looks up any handle spelling, not only term_ handles', () => {
+    const alias = { getTerminalPtyIdForHandle: () => 'pty-private-admission' }
+    expect(privatePaneRefusal(alias, 'terminal.read', { terminal: 'pane:tab-1:leaf-1' }, cli)).toBe(
+      PRIVATE_PANE_REFUSAL
+    )
   })
 })

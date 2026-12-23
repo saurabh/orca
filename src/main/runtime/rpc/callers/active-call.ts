@@ -45,6 +45,11 @@ export function runWithActiveRpcCaller<T>(
   )
 }
 
+/** Whether this code runs under an RPC handler, whatever its caller. */
+export function isInsideRpcCall(): boolean {
+  return activeCall.getStore() !== undefined
+}
+
 /** The caller of the RPC handler this code runs under; undefined outside any handler. */
 export function getActiveRpcCaller(): RpcCallerIdentity | undefined {
   return activeCall.getStore()?.caller

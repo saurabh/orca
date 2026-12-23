@@ -1,3 +1,4 @@
+import { assertRpcCallerMayUsePty } from '../../../pty/private-panes'
 import { OrcaRuntimeWithSubmitTerminalAgentPrompt } from './terminal-agent-prompt-submit'
 import type {
   RuntimeTerminalWait,
@@ -258,6 +259,8 @@ export abstract class OrcaRuntimeWithCreateAgentPromptRenderGate extends OrcaRun
       outlivesRenderer?: true
     }
   ): Promise<RuntimeTerminalWait> {
+    // A lookup that throws fails the wait, so the gate fails closed.
+    assertRpcCallerMayUsePty(this.getTerminalPtyIdForHandle(handle))
     // A slept agent waits as an idle one rather than waking for a read.
     const slept = this.waitForSleptAgent(handle, options)
     if (slept) {

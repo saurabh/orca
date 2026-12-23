@@ -1,3 +1,4 @@
+import { assertRpcCallerMayUsePty } from '../../../pty/private-panes'
 import type { OrcaRuntimeWithCreateTerminal } from '../launch/terminal-create'
 import { OrcaRuntimeWithRestoredHandlePaneStart } from '../surface/restored-handle-pane-start'
 import type {
@@ -181,12 +182,14 @@ export abstract class OrcaRuntimeWithResolveTerminalPane extends OrcaRuntimeWith
     // A slept agent reads as idle, without waking.
     const slept = this.sleptAgentHandle(handle)
     if (slept) {
-      return readSleptAgentTerminal(handle, slept, opts, (pty) =>
-        this.readPtyTerminal(handle, pty, opts)
-      )
+      return readSleptAgentTerminal(handle, slept, opts, (pty) => {
+        assertRpcCallerMayUsePty(pty.ptyId)
+        return this.readPtyTerminal(handle, pty, opts)
+      })
     }
     const pty = this.getLivePtyForHandle(handle)
     if (pty) {
+      assertRpcCallerMayUsePty(pty.pty.ptyId)
       const read = this.readPtyTerminal(handle, pty.pty, opts)
       const visibleRead = opts.screen
         ? await this.readRenderedScreen(pty.pty.ptyId, read, opts)
@@ -209,6 +212,7 @@ export abstract class OrcaRuntimeWithResolveTerminalPane extends OrcaRuntimeWith
         applyRestoredTerminalTailSeedToTargets(null, [leaf], saved)
       }
     }
+    assertRpcCallerMayUsePty(leaf.ptyId)
     const read = readTerminalTail({
       handle,
       status: getTerminalState(leaf),

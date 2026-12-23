@@ -1,6 +1,5 @@
-import { isPrivatePty } from '../../../pty/private-panes'
+import { hasPrivatePtys, isPrivatePty } from '../../../pty/private-panes'
 import { PRIVATE_PANE_REFUSAL } from '../../../../shared/terminal/private-pane'
-import { isTerminalHandle } from '../../../../shared/terminal/terminal-handle-prefix'
 import type { RpcCallerIdentity } from '../callers/rpc-caller-identity'
 
 // Calls that change only the pane's frame, never read its text or type into it.
@@ -13,7 +12,8 @@ const FRAME_ONLY_METHODS: ReadonlySet<string> = new Set([
   'terminal.setPaneTitle'
 ])
 
-// `terminal` names the pane on terminal.* calls; `to` names it on orchestration mail.
+// `terminal` names the pane on terminal.* calls; `to` names it on orchestration mail. Any string is
+// looked up, not only `term_` handles, so a pane alias cannot slip past.
 const TERMINAL_PARAM_KEYS = ['terminal', 'to'] as const
 
 /** The one gate for a private pane over RPC: any caller but its own desktop window (the CLI and
@@ -33,11 +33,7 @@ export function privatePaneRefusal(
   }
   for (const key of TERMINAL_PARAM_KEYS) {
     const handle = (params as Record<string, unknown>)[key]
-    if (
-      typeof handle === 'string' &&
-      isTerminalHandle(handle) &&
-      isPrivateHandle(runtime, handle)
-    ) {
+    if (typeof handle === 'string' && isPrivateHandle(runtime, handle)) {
       return PRIVATE_PANE_REFUSAL
     }
   }
@@ -51,7 +47,7 @@ function isPrivateHandle(
   try {
     return isPrivatePty(runtime.getTerminalPtyIdForHandle(handle))
   } catch {
-    // An unreadable runtime answers its own error from the handler; it cannot leak a pane.
-    return false
+    // Fail closed while any private pane exists: a pane the runtime cannot place may be one.
+    return hasPrivatePtys()
   }
 }
