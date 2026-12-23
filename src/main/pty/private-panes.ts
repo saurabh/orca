@@ -1,4 +1,5 @@
-import { isPrivatePaneEnv } from '../../shared/terminal/private-pane'
+import { isPrivatePaneEnv, PRIVATE_PANE_REFUSAL } from '../../shared/terminal/private-pane'
+import { getActiveRpcCaller, isInsideRpcCall } from '../runtime/rpc/callers/active-call'
 
 // Main-process record of private PTYs. The daemon adapter marks them at spawn and reattach; the
 // RPC gate, mirror, terminal list and notifications read it.
@@ -7,6 +8,10 @@ const privatePtyIds = new Set<string>()
 
 export function markPrivatePty(ptyId: string): void {
   privatePtyIds.add(ptyId)
+}
+
+export function hasPrivatePtys(): boolean {
+  return privatePtyIds.size > 0
 }
 
 export function isPrivatePty(ptyId: string | null | undefined): boolean {
@@ -49,5 +54,13 @@ export function stripPrivatePaneHookEnv(launch: {
     if (key.startsWith(AGENT_HOOK_ENV_PREFIX) && !envToDelete.includes(key)) {
       envToDelete.push(key)
     }
+  }
+}
+
+/** The gate after a handle resolves to its PTY: inside an RPC call from anything but the pane's own
+ *  desktop window (the CLI, agents, phones, plugins, an unknown caller), a private PTY throws. */
+export function assertRpcCallerMayUsePty(ptyId: string | null | undefined): void {
+  if (isPrivatePty(ptyId) && isInsideRpcCall() && getActiveRpcCaller()?.kind !== 'desktop') {
+    throw new Error(PRIVATE_PANE_REFUSAL)
   }
 }

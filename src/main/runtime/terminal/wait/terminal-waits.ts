@@ -2,6 +2,7 @@ import type {
   RuntimeTerminalWait,
   RuntimeTerminalWaitBlockedReason
 } from '#shared/terminal/runtime/runtime-terminal-contracts'
+import { assertRpcCallerMayUsePty } from '../../../pty/private-panes'
 import { LazyRuntimeTerminalWait } from '../../construction/lazy-runtime-terminal-io'
 import {
   awaitsTerminalLaunchPaint,
@@ -33,6 +34,8 @@ export class TerminalWaits {
   }
 
   wait(handle: string, options?: WaitOptions): Promise<RuntimeTerminalWait> {
+    // A lookup that throws fails the wait, so the gate fails closed.
+    assertRpcCallerMayUsePty(this.deps.records.getTerminalPtyIdForHandle(handle))
     // A slept agent waits as an idle one rather than waking for a read.
     const slept = this.deps.resume().sleptAgentWakes.wait(handle, options)
     if (slept) {

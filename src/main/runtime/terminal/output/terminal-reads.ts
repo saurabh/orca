@@ -1,3 +1,4 @@
+import { assertRpcCallerMayUsePty } from '../../../pty/private-panes'
 import type { RuntimeTerminalRead } from '#shared/terminal/runtime/runtime-terminal-contracts'
 import type { OrchestrationDb } from '../../orchestration/db/orchestration-db'
 import { readStructuredWorkerTerminal } from '../../orchestration/terminal-authority/structured-sessions/structured-worker-terminal-read'
@@ -62,12 +63,14 @@ export class TerminalReads {
     // A slept agent reads as idle, without waking.
     const slept = this.host.sleptAgentHandle(handle)
     if (slept) {
-      return readSleptAgentTerminal(handle, slept, opts, (pty) =>
-        this.host.readPty(handle, pty, opts)
-      )
+      return readSleptAgentTerminal(handle, slept, opts, (pty) => {
+        assertRpcCallerMayUsePty(pty.ptyId)
+        return this.host.readPty(handle, pty, opts)
+      })
     }
     const pty = this.host.getLivePtyForHandle(handle)
     if (pty) {
+      assertRpcCallerMayUsePty(pty.pty.ptyId)
       const read = this.host.readPty(handle, pty.pty, opts)
       const visibleRead = opts.screen
         ? await this.readRenderedScreen(pty.pty.ptyId, read, opts)
@@ -87,6 +90,7 @@ export class TerminalReads {
         applyRestoredTerminalTailSeedToTargets(null, [leaf], saved)
       }
     }
+    assertRpcCallerMayUsePty(leaf.ptyId)
     const read = readTerminalTail({
       handle,
       status: getTerminalState(leaf),
