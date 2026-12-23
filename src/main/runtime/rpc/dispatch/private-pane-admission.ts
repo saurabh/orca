@@ -1,4 +1,4 @@
-import { hasPrivatePtys, isPrivatePty } from '../../../pty/private-panes'
+import { callerMaySeePrivatePane, hasPrivatePtys, isPrivatePty } from '../../../pty/private-panes'
 import { PRIVATE_PANE_REFUSAL } from '../../../../shared/terminal/private-pane'
 import type { RpcCallerIdentity } from '../callers/rpc-caller-identity'
 
@@ -16,16 +16,16 @@ const FRAME_ONLY_METHODS: ReadonlySet<string> = new Set([
 // looked up, not only `term_` handles, so a pane alias cannot slip past.
 const TERMINAL_PARAM_KEYS = ['terminal', 'to'] as const
 
-/** The one gate for a private pane over RPC: any caller but its own desktop window (the CLI and
- *  agents, phones, the web mirror, plugins) is refused every call that names it, except frame-only
- *  ones. Returns the refusal text, or null to admit. */
+/** The one gate for a private pane over RPC: any caller but its own desktop window or a paired phone
+ *  (the CLI and agents, paired desktops, the web mirror, plugins) is refused every call that names
+ *  it, except frame-only ones. Returns the refusal text, or null to admit. */
 export function privatePaneRefusal(
   runtime: { getTerminalPtyIdForHandle(handle: string): string | null },
   methodName: string,
   params: unknown,
   caller: RpcCallerIdentity | undefined
 ): string | null {
-  if (caller?.kind === 'desktop' || FRAME_ONLY_METHODS.has(methodName)) {
+  if (callerMaySeePrivatePane(caller) || FRAME_ONLY_METHODS.has(methodName)) {
     return null
   }
   if (typeof params !== 'object' || params === null) {

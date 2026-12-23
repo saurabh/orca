@@ -1,3 +1,4 @@
+import { setPrivatePanePhoneCheck } from '../../../../pty/private-panes'
 import type { RuntimeHostDescriptor } from '../../../../../shared/remote-runtime/host-status/runtime-host-descriptor'
 import { botSharedWithAccount } from '../../../../bots/team-share/bot-share-access'
 import { teamSharingOn } from '../../../../bots/team-share/team-sharing-switch'
@@ -87,6 +88,7 @@ export class HostPairingIdentity {
   load(): PairingIdentityInitialization {
     const identity = this.initialize()
     this.registry = identity.ok ? identity.deviceRegistry : null
+    setPrivatePanePhoneCheck((deviceId) => this.registry?.getDevice(deviceId)?.scope === 'mobile')
     this.shareDevices = identity.ok ? identity.botShareDevices : null
     this.keypair = identity.ok ? identity.e2eeKeypair : null
     this.failure = identity.ok ? null : identity.failure
