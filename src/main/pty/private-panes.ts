@@ -1,5 +1,6 @@
 import { isPrivatePaneEnv, PRIVATE_PANE_REFUSAL } from '../../shared/terminal/private-pane'
 import { getActiveRpcCaller, isInsideRpcCall } from '../runtime/rpc/callers/active-call'
+import type { RpcCallerIdentity } from '../runtime/rpc/callers/rpc-caller-identity'
 
 // Main-process record of private PTYs. The daemon adapter marks them at spawn and reattach; the
 // RPC gate, mirror, terminal list and notifications read it.
@@ -57,10 +58,26 @@ export function stripPrivatePaneHookEnv(launch: {
   }
 }
 
-/** The gate after a handle resolves to its PTY: inside an RPC call from anything but the pane's own
- *  desktop window (the CLI, agents, phones, plugins, an unknown caller), a private PTY throws. */
+// Set where the device registry loads; until then no device is a phone.
+let isPairedPhone: (deviceId: string) => boolean = () => false
+
+export function setPrivatePanePhoneCheck(check: (deviceId: string) => boolean): void {
+  isPairedPhone = check
+}
+
+/** A person may see a private pane: its own desktop window, or a paired phone (scope 'mobile') that
+ *  does not call as an agent. The CLI, agents, plugins, paired desktops and unknown callers may not. */
+export function callerMaySeePrivatePane(caller: RpcCallerIdentity | undefined): boolean {
+  if (caller?.kind === 'desktop') {
+    return true
+  }
+  return caller?.kind === 'paired-device' && caller.agent !== true && isPairedPhone(caller.deviceId)
+}
+
+/** The gate after a handle resolves to its PTY: inside an RPC call from a caller that may not see
+ *  private panes, a private PTY throws. */
 export function assertRpcCallerMayUsePty(ptyId: string | null | undefined): void {
-  if (isPrivatePty(ptyId) && isInsideRpcCall() && getActiveRpcCaller()?.kind !== 'desktop') {
+  if (isPrivatePty(ptyId) && isInsideRpcCall() && !callerMaySeePrivatePane(getActiveRpcCaller())) {
     throw new Error(PRIVATE_PANE_REFUSAL)
   }
 }

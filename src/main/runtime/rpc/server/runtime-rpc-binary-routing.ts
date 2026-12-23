@@ -1,3 +1,4 @@
+import { setPrivatePanePhoneCheck } from '../../../pty/private-panes'
 import { teamSharingOn } from '../../../bots/team-share/team-sharing-switch'
 import type { WebSocket } from 'ws'
 import type { TerminalStreamFrame } from '../../../../shared/terminal/stream/terminal-stream-protocol'
@@ -141,6 +142,9 @@ export class RuntimeRpcBinaryRouting extends RuntimeRpcState {
   protected loadPairingIdentity(): PairingIdentityInitialization {
     const identity = this.initializePairingIdentity()
     this.deviceRegistry = identity.ok ? identity.deviceRegistry : null
+    setPrivatePanePhoneCheck(
+      (deviceId) => this.deviceRegistry?.getDevice(deviceId)?.scope === 'mobile'
+    )
     this.botShareDevices = identity.ok ? identity.botShareDevices : null
     this.e2eeKeypair = identity.ok ? identity.e2eeKeypair : null
     this.pairingInitializationFailure = identity.ok ? null : identity.failure

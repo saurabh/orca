@@ -1,4 +1,4 @@
-import { isPrivatePty } from '../../../../pty/private-panes'
+import { callerMaySeePrivatePane, isPrivatePty } from '../../../../pty/private-panes'
 import { PRIVATE_PANE_REFUSAL } from '../../../../../shared/terminal/private-pane'
 import { TerminalStreamOpcode } from '../../../../../shared/terminal/stream/terminal-stream-protocol'
 import {
@@ -23,8 +23,11 @@ function finalizeResolvedMultiplexPty(
   if (state.closed) {
     return null
   }
-  // Every multiplex viewer is a remote one (phone, web, paired desktop); a private pane stays off it.
-  if (isPrivatePty(leaf.ptyId)) {
+  // Multiplex viewers are remote (phone, web, paired desktop); only a paired phone sees a private pane.
+  const viewer = state.pairedDeviceId
+    ? ({ kind: 'paired-device', deviceId: state.pairedDeviceId } as const)
+    : undefined
+  if (isPrivatePty(leaf.ptyId) && !callerMaySeePrivatePane(viewer)) {
     state.sendStreamError(request.streamId, PRIVATE_PANE_REFUSAL)
     state.emit({ type: 'end', streamId: request.streamId })
     return null
