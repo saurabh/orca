@@ -84,11 +84,14 @@ export async function openNewTerminalTabInWorkspace(
   if (isWebClientLocation() && worktreeId !== FLOATING_TERMINAL_WORKTREE_ID) {
     return
   }
-  const terminal = get().createTab(worktreeId, groupId, shell, split ? { split } : undefined)
-  if (env) {
-    // The pane mounts on a later render and consumes this before its first spawn.
-    get().queueTabStartupCommand(terminal.id, { env })
-  }
+  // Why pendingStartup: main starts the PTY as it records the tab, so env queued afterwards is too late.
+  const createOptions = { ...(split ? { split } : {}), ...(env ? { pendingStartup: { env } } : {}) }
+  const terminal = get().createTab(
+    worktreeId,
+    groupId,
+    shell,
+    Object.keys(createOptions).length > 0 ? createOptions : undefined
+  )
   // Main-first creation selects and focuses once main's frame draws the tab.
   if (!(get().tabsByWorktree[worktreeId] ?? []).some((tab) => tab.id === terminal.id)) {
     return
