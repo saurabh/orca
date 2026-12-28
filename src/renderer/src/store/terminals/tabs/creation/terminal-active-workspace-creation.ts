@@ -27,9 +27,9 @@ export async function openNewTerminalTabInWorkspace(
   get: AppStoreGet,
   worktreeId: string,
   groupId?: string,
-  options: { split?: TabSplitTarget; shell?: string } = {}
+  options: { split?: TabSplitTarget; shell?: string; env?: Record<string, string> } = {}
 ): Promise<void> {
-  const { split, shell } = options
+  const { split, shell, env } = options
   const state = get()
   const workspaceScope = parseWorkspaceKey(worktreeId)
   const worktreeRoute =
@@ -46,6 +46,10 @@ export async function openNewTerminalTabInWorkspace(
         ? worktreeRoute.route.runtimeEnvironmentId
         : runtimeEnvironmentIdOrLocalUnlessTwin(state, worktreeId)
   if (runtimeEnvironmentId) {
+    // Why: spawn env (a private pane) only reaches a local PTY; never open a plain tab in its place.
+    if (env) {
+      return
+    }
     const splitGroupId = split
       ? state.createEmptySplitGroup(worktreeId, split.sourceGroupId, split.splitDirection)
       : null
@@ -81,6 +85,10 @@ export async function openNewTerminalTabInWorkspace(
     return
   }
   const terminal = get().createTab(worktreeId, groupId, shell, split ? { split } : undefined)
+  if (env) {
+    // The pane mounts on a later render and consumes this before its first spawn.
+    get().queueTabStartupCommand(terminal.id, { env })
+  }
   // Main-first creation selects and focuses once main's frame draws the tab.
   if (!(get().tabsByWorktree[worktreeId] ?? []).some((tab) => tab.id === terminal.id)) {
     return

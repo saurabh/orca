@@ -1,6 +1,7 @@
 import React from 'react'
 import {
   FilePlus,
+  EyeOff,
   FileText,
   Globe,
   Smartphone,
@@ -19,6 +20,9 @@ import { isMacOs } from '../model/use-tab-bar-runtime-model'
 import type { TabBarCreateMenuController } from './tab-bar-create-menu-contract'
 import type { TabBarProps } from '../tab-bar-props'
 import { TabBarCreateRow } from './TabBarCreateRow'
+import { openNewTerminalTabInWorkspace } from '@/store/terminals/tabs/creation/terminal-active-workspace-creation'
+import { applyPrivatePaneEnv } from '../../../../../shared/terminal/private-pane'
+import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/workspace/identity/floating-workspace-id'
 import {
   NEW_TAB_MENU_LAYOUT_SETTING,
   type NewTabMenuSurface
@@ -112,6 +116,26 @@ export function TabBarStaticCreateMenu({
             }
           }
         ]
+  // Same pane as `orca terminal create --private`: no scrollback or history, no agent access.
+  const privateTerminalItem: TabBarCreateRowItem = {
+    id: 'private-terminal',
+    label: t('auto.components.tab.bar.TabBar.newPrivateTerminal', 'New Private Terminal'),
+    icon: <EyeOff className={ICON_CLASS} />,
+    run: () => {
+      const worktreeId =
+        newTabMenuSurface === 'floating-panel'
+          ? FLOATING_TERMINAL_WORKTREE_ID
+          : useAppStore.getState().activeWorktreeId
+      if (!worktreeId) {
+        return
+      }
+      queueNewActiveTerminalFocusAfterNewTabMenuClose()
+      void openNewTerminalTabInWorkspace(useAppStore.getState, worktreeId, groupId, {
+        env: applyPrivatePaneEnv({})
+      })
+    }
+  }
+  terminalItems.push(privateTerminalItem)
   const browserItems: TabBarCreateRowItem[] =
     !terminalOnly && managedBrowserCreationEnabled
       ? [
